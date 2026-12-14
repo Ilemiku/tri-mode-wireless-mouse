@@ -3,7 +3,8 @@
 #include "reg32f1.h"
 
 /* 精英ZE板固定连线：NE4=PG12、RS=A10=PG0，16位FSMC。
- * 此层只管GPIO/总线/DMA，不认识LVGL，也不认识LCD寄存器的含义。 */
+ * 此层只管总线与DMA，不认识LVGL，也不认识LCD寄存器的含义。
+ * 上述引脚不在这里配置，统一由 gpio.c 的 g_pin_cfg 表负责。 */
 typedef void (*lcd_dma_callback_t)(u8 success); /* 在DMA ISR里调用，不可阻塞 */
 void LCD_Bus_Init(void);
 void LCD_Bus_Command(u16 command);

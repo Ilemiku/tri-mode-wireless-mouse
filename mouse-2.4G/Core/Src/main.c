@@ -96,6 +96,7 @@ int main(void)
   MX_USB_DEVICE_Init();
   /* USER CODE BEGIN 2 */
 
+  /* 接收器的两端：SPI2 连无线芯片，USB 连电脑。初始化后由主循环持续收包。 */
   NRF24L01_App_Init();
 
   /* USER CODE END 2 */
@@ -107,6 +108,7 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+    /* 跟进这个函数看完整流程：收 8 字节 → 检查序号 → 前 6 字节交给 USB。 */
     NRF24L01_App_Task();
   }
   /* USER CODE END 3 */

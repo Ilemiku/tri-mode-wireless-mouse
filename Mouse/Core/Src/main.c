@@ -1,78 +1,39 @@
-#include "Led.h"
-#include "systick.h"
-#include "reg32f1.h"
-#include "gpio.h"
-#include "key.h"
-#include "uart.h"
-#include "pwm3360.h"
-#include "usb_hw.h"
-#include "usb_core.h"
-#include <stdio.h>
-#include "mouse.h"
-#include "si24r1_app.h"
 #include "app_rtos.h"
+#include "board.h"
+#include "mouse.h"
+#include "pwm3360.h"
+#include "si24r1_app.h"
+#include "systick.h"
+#include "usb_hw.h"
+#include <stdio.h>
 
-void SystemClockConfig(void);
-
-int main(void)
+/* 上电后最多尝试 3 次。全部失败时仍会继续启动，排查无位移时先看串口日志。 */
+static void Sensor_InitWithRetry(void)
 {
-    SystemClockConfig();
-
-    SystemTick_Init();
-
-    GPIO_Init();
-
-    UART1_Init(); // GPIO表已配置串口引脚；初始化后可以输出启动日志
-
-    UART3_Init();
-
-    Led_Init();
-
-    Key_Init();
-
-    /* PWM3360 初始化：失败自动重试（上电时序/SROM 偶发失败时自愈） */
-    for (u8 attempt = 0; attempt < 3; attempt++)
+    for (u8 attempt = 1; attempt <= 3; ++attempt)
     {
         if (PWM3360_Init() == 0)
-            break;
-        printf("PWM3360 init failed, retry %d/3...\r\n", attempt + 1);
+            return;
+        printf("PWM3360 init failed (%u/3)\r\n", (unsigned)attempt);
         Delay_ms(200);
     }
-
-    Mouse_Init(); // 应用层状态：默认 DPI + 同步硬件
-
-    USB_HW_Init(); // USB 硬件初始化
-
-    SI24R1_App_Init(); // 2.4G 发送端初始化
-
-    /* 到这里之前都是传统同步初始化，不存在三个业务任务轮流运行。
-         * 此函数创建队列/任务后启动官方调度器，正常情况下不会回到main。
-         */
-    App_RtosStart();
-    for (;;)
-    {
-    } // 防止意外返回；正常运行时不会走这里
 }
 
-void SystemClockConfig(void)
+/* 先看这里的上电流程，再看 app_rtos.c 中的任务。
+ * Input 读按键和传感器 → Transfer 发报告 → 电脑接收。
+ * Service 打印统计，独立的 UI 任务负责刷新屏幕。 */
+int main(void)
 {
-    // 配置flash的配置周期
-    FLASH_ACR |= FLASH_ACR_CFG;
-    // 配置HSE时钟源
-    RCC->CR |= RCC_CR_HSEON;
-    while (!(RCC->CR & RCC_CR_HSERDY))
-        ;
+    /* 先有时钟和延时，才能按传感器要求控制上电时序。 */
+    Board_Init();
+    Sensor_InitWithRetry();
+    Mouse_Init();
+    USB_HW_Init();
+    SI24R1_App_Init();
+    /* 从这里开始由 FreeRTOS 调度，正常运行时不会回到下面的死循环。 */
+    App_RtosStart();
 
-    // 配置CFGR（分频，PLL倍数，PLL源)
-    RCC->CFGR = RCC_CFGR_72MHZ_CONFIG;
-    // 开启PLL
-    RCC->CR |= RCC_CR_PLLON;
-
-    while (!(RCC->CR & RCC_CR_PLLRDY))
-        ;
-
-    // 选择PLL作为系统时钟源
-    RCC->CFGR |= RCC_CFGR_SW_PLL;
-    while ((RCC->CFGR & RCC_CFGR_SWS_Msk) != RCC_CFGR_SWS_PLL)
-        ; // 等待PLL作为系统时钟源稳定
+    for (;;)
+    {
+    }
 }

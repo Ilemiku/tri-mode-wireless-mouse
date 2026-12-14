@@ -1,13 +1,21 @@
-#ifndef __KEY_H
-#define __KEY_H
+#ifndef KEY_H
+#define KEY_H
 
 #include "reg32f1.h"
-#include "gpio.h"
-#include "systick.h"
-#include "mouse.h"
+
+typedef enum
+{
+    KEY_LEFT,
+    KEY_RIGHT,
+    KEY_SIDE1,
+    KEY_DPI,
+    KEY_SIDE2,
+    KEY_MODE,
+    KEY_COUNT
+} KeyId;
 
 void Key_Init(void);
-
-void Key_Scan(void);
+u8 Key_Scan(void); // 每 10 ms 调用，返回发生变化的键位图
+u8 Key_Pressed(KeyId key);
 
 #endif

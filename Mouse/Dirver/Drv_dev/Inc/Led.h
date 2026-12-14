@@ -5,6 +5,7 @@
 #include "gpio.h"
 
 void Led_Init(void);
+void Led_Set(u8 red, u8 green);
 
 void Led_On(void);
 

@@ -119,6 +119,22 @@ typedef struct
      RCC_CFGR_PPRE1_DIV2 | RCC_CFGR_PPRE2_DIV1 | RCC_CFGR_USBPRE_DIV1_5)
 
 /*...........................................NVIC.............................................................*/
+#define SCB_BASE 0xE000ED00UL
+typedef struct
+{
+    vu32 CPUID;
+    vu32 ICSR;
+    vu32 VTOR;
+    vu32 AIRCR;
+    vu32 SCR;
+} SCB_TypeDef;
+#define SCB ((SCB_TypeDef *)SCB_BASE)
+#define SCB_ICSR_PENDSVSET (1UL << 28)
+#define SCB_ICSR_PENDSTSET (1UL << 26)
+#define SCB_SCR_SLEEPDEEP (1UL << 2)
+#define SCB_AIRCR_VECTKEY (0x5FAUL << 16)
+#define SCB_AIRCR_GROUP4 (3UL << 8)
+
 #define NVIC_BASE (0xE000E100UL)
 #define NVIC ((NVIC_TypeDef *)NVIC_BASE)
 
@@ -344,5 +360,105 @@ typedef enum
     EP_STAT_NAK = 2,
     EP_STAT_VALID = 3
 } USB_EP_stat_t;
+
+/*.........................................EXTI...............................................*/
+/* EXTI 由多个模块共用（PC5 运动唤醒、PG6 射频 IRQ），寄存器定义只此一份。
+ * 各模块用 EXTI->IMR / RTSR / FTSR / PR 操作自己那一位，不再各自写裸地址。 */
+#define EXTI_BASE (APB2_PERIPH_BASE + 0x0400UL) // 0x40010400
+#define EXTI ((EXTI_TypeDef *)EXTI_BASE)
+
+typedef struct
+{
+    vu32 IMR;   // 0x00 中断屏蔽
+    vu32 EMR;   // 0x04 事件屏蔽
+    vu32 RTSR;  // 0x08 上升沿触发选择
+    vu32 FTSR;  // 0x0C 下降沿触发选择
+    vu32 SWIER; // 0x10 软件中断事件
+    vu32 PR;    // 0x14 挂起标志（写 1 清除）
+} EXTI_TypeDef;
+
+/*.........................................FSMC...............................................*/
+/* 只用到 Bank1 子块 4（NE4），基址 0x6C000000。
+ * 四个子块基址：NE1 0x60000000 / NE2 0x64000000 / NE3 0x68000000 / NE4 0x6C000000。 */
+#define FSMC_BASE (0xA0000000UL)
+#define FSMC ((FSMC_TypeDef *)FSMC_BASE)
+
+typedef struct
+{
+    vu32 BCR1;      // 0x00
+    vu32 BTR1;      // 0x04
+    vu32 BCR2;      // 0x08
+    vu32 BTR2;      // 0x0C
+    vu32 BCR3;      // 0x10
+    vu32 BTR3;      // 0x14
+    vu32 BCR4;      // 0x18
+    vu32 BTR4;      // 0x1C
+    vu32 _res0[57]; // 0x20 ~ 0x103
+    vu32 BWTR1;     // 0x104
+    vu32 _res1;     // 0x108
+    vu32 BWTR2;     // 0x10C
+    vu32 _res2;     // 0x110
+    vu32 BWTR3;     // 0x114
+    vu32 _res3;     // 0x118
+    vu32 BWTR4;     // 0x11C
+} FSMC_TypeDef;
+
+/*-----------------FSMC BCR 位------------------*/
+#define FSMC_BCR_MBKEN (1U << 0)     // 存储器块使能
+#define FSMC_BCR_MWID_16 (1U << 4)   // 数据宽度 16 位
+/* NE4 当前配置：使能 + 16 位宽 + 位[14][12]。
+ * 位[14][12] 原实现未标注含义，此处按原值保留。
+ * 若对照 RM0008 确认 bit14 为 EXTMOD，则说明读写时序分别取 BTR4 / BWTR4，
+ * 与本工程用法一致；确认后再拆成独立位宏。 */
+#define FSMC_BCR_NE4_CFG (FSMC_BCR_MBKEN | FSMC_BCR_MWID_16 | (1U << 12) | (1U << 14))
+
+/* BTRn / BWTRn 的 ADDSET、DATAST 字段位置尚未对照手册确认，
+ * 因此暂不提供位宏，时序值在 lcd_bus.c 中按原值直写。确认后再补：
+ *   #define FSMC_BTR_ADDSET(n) ((u32)(n) << 0)
+ *   #define FSMC_BTR_DATAST(n) ((u32)(n) << 4)
+ */
+
+/*.........................................DMA2...............................................*/
+#define DMA2_BASE (AHBPERIPH_BASE + 0x400UL) // 0x40020400
+#define DMA2 ((DMA2_TypeDef *)DMA2_BASE)
+/* 每个通道占 0x14 字节（CCR/CNDTR/CPAR/CMAR + 1 保留），通道1 在 +0x08 */
+#define DMA2_CH1 ((DMA2_Channel_TypeDef *)(DMA2_BASE + 0x08UL))
+
+typedef struct
+{
+    vu32 ISR;  // 0x00 通道状态（全部通道共用）
+    vu32 IFCR; // 0x04 标志清除（全部通道共用）
+} DMA2_TypeDef;
+
+typedef struct
+{
+    vu32 CCR;   // 0x00
+    vu32 CNDTR; // 0x04
+    vu32 CPAR;  // 0x08 外设地址
+    vu32 CMAR;  // 0x0C 内存地址
+} DMA2_Channel_TypeDef;
+
+/*-----------------DMA CCR 位------------------*/
+#define DMA_CCR_EN (1U << 0)       // 通道使能
+#define DMA_CCR_TCIE (1U << 1)     // 传输完成中断
+#define DMA_CCR_HTIE (1U << 2)     // 半传输中断
+#define DMA_CCR_TEIE (1U << 3)     // 传输错误中断
+#define DMA_CCR_DIR (1U << 4)      // 1：内存 -> 外设
+#define DMA_CCR_MINC (1U << 7)     // 内存地址递增
+#define DMA_CCR_PSIZE_16 (1U << 8) // 外设宽度 16 位
+#define DMA_CCR_MSIZE_16 (1U << 10) // 内存宽度 16 位
+#define DMA_CCR_MEM2MEM (1U << 14)  // 存储器到存储器
+/* 注意：PINC（1U << 6）故意不定义。
+ * 本工程屏的数据口是固定地址，一旦打开 PINC 就会写到 0x6C000802 / 804…，
+ * 屏收不到数据。不提供这个名字，从源头杜绝误用。 */
+
+#define DMA_IFCR_CLEAR_CH1 (0x0FUL) // 一次清掉通道1的 4 个标志
+
+/*.............................LCD 并口窗口（FSMC NE4）........................................*/
+/* 16 位总线宽度下 FSMC_A[n] 对应 HADDR[n+1]，所以 A10 就是地址 bit11（0x800）。
+ * 屏的 RS 脚接 FSMC_A10：写 LCD_CMD 发命令，写 LCD_DATA 发数据。 */
+#define LCD_NE4_BASE (0x6C000000UL)
+#define LCD_CMD (*(vu16 *)(LCD_NE4_BASE))
+#define LCD_DATA (*(vu16 *)(LCD_NE4_BASE + 0x800UL))
 
 #endif

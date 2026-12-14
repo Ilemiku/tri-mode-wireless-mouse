@@ -10,7 +10,7 @@
  *       UP  --超时-->  DOWN
  * ============================================================ */
 
-/* 超过该时间没收到包 → 判掉线 */
+/* 超过 500 ms 没收到通过去重的数据帧就判为掉线。切到有线或 BLE 也会触发。 */
 #define LINK_TIMEOUT_MS  500
 
 static NRF24L01_LinkState_t s_state = LINK_DOWN;        // 当前状态
@@ -24,7 +24,7 @@ void NRF24L01_Link_Init(void)
     s_pkt_cnt = 0;
 }
 
-/* 事件：收到一包（应用层 Recv 成功后调用） */
+/* 第一帧让状态从 DOWN 变成 UP。后续每帧都刷新时间，即使按键和位移全为零。 */
 void NRF24L01_Link_On_Packet(uint32_t now)
 {
     s_pkt_cnt++;

@@ -170,12 +170,12 @@ void PWM3360_ReadMotion(PWM3360_MotionData_t *data)
 {
     u8 buf[12];
     PWM3360_MotionBurst(buf); // 读取运动数据
-                              //motion寄存器数据
+                              // buf[0] 是状态字，包含运动、抬起和工作模式。
     data->motion = buf[0];    // 运动状态
     data->is_motion = (buf[0] & PWM3360_MOTION_BIT_MOT) ? 1 : 0;
     data->is_lifted = (buf[0] & PWM3360_MOTION_BIT_LIFT) ? 1 : 0;
     data->op_mode = (buf[0] >> 1) & 0x03; // 操作模式
-                                          //位移数据
+                                          // X 用 buf[2..3]，Y 用 buf[4..5]。低字节在前，例如 FF FF 合起来是 -1。
     s16 dx = ((s16)buf[3] << 8) | (s16)buf[2];
     s16 dy = ((s16)buf[5] << 8) | (s16)buf[4];
     data->delta_x = dx;

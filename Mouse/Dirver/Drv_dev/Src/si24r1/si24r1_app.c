@@ -2,7 +2,6 @@
 #include "si24r1.h"
 #include "si24r1_link.h"
 #include "systick.h"
-#include "mouse.h"
 #include <stdio.h>
 #include "si24r1_rtos.h"
 
@@ -51,12 +50,6 @@ void SI24R1_App_Init(void)
     printf("TX Mode Ready, sending to dongle...\r\n");
 }
 
-/* 兼容原应用入口，任务化后的调用者使用带DPI快照的接口。 */
-void SI24R1_App_Send_Report(const u8 report[6])
-{
-    (void)SI24R1_App_Transmit(report, Mouse_GetDPILevel());
-}
-
 u8 SI24R1_App_Transmit(const u8 report[6], u8 dpi_level)
 {
     /* 这里不是任务函数，是TransferTask调用的普通组包函数。
@@ -74,10 +67,10 @@ u8 SI24R1_App_Transmit(const u8 report[6], u8 dpi_level)
     }
     pkt[6] = (u8)((TYPE_DATA << 4) | (s_seq & 0x0F));
     pkt[7] = (u8)(dpi_level & 0x03);
-    s_seq++; /* 新内容才 +1；芯片自动重发不改 seq，保证"同 seq=同内容" */
+    s_seq++; /* 每次组包加 1，硬件重发沿用原序号。发出的低 4 位从 15 回到 0。 */
 
     sta = SI24R1_RtosSend(pkt); /* 独立任务等待IRQ，采集任务可以继续运行。 */
-    /* 把发送结果喂给状态机：TX_OK=对面活着 */
+    /* TX_OK 只说明接收端射频芯片回了 ACK，后面还有接收器转发 USB 这一步。 */
     SI24R1_Link_On_Tx_Result(sta == TX_OK, g_ms_tick);
     return sta == TX_OK;
 }

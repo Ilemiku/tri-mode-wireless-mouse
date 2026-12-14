@@ -82,6 +82,9 @@ static void diagnostics_task(void *arg)
     }
 }
 
+/* 串口收到的数据有两条去路：
+ *  6 字节鼠标报告 → BLEHID_SendReport → 蓝牙主机。
+ * 12 字节 C2 回执 → MouseManage_Result → 更新 DPI、模式和命令结果。 */
 static void link_task(void)
 {
     uint8_t rx_buf[32];
@@ -125,6 +128,7 @@ static void link_task(void)
                 portEXIT_CRITICAL(&s_link_lock);
                 continue; /* 不把非六字节帧中的遗留内容当鼠标报告。 */
             }
+            /* 全零也要发。上一帧按住左键时，这一帧的全零就是松开。nonzero 只用于统计。 */
             bool nonzero = false;
             for (unsigned j = 0; j < 6; ++j)
                 nonzero |= fr.data[j] != 0;
@@ -154,6 +158,7 @@ static void link_task(void)
     }
 }
 
+/* ESP32 入口。先启动蓝牙服务，再进入长期运行的串口接收循环。 */
 void app_main(void)
 {
     ESP_LOGI(TAG, "DIAG_RX_BLE_20261024: reports RX=GPIO18 TX=GPIO17 baud=115200");

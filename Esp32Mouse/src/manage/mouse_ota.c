@@ -174,6 +174,7 @@ esp_err_t MouseOTA_Submit(const char *id, const char *url, const char *version, 
     return ESP_OK;
 }
 
+/* 下载和写入固件可能耗时较长，放在独立任务里，避免串口接收循环等待下载完成。 */
 static void ota_worker_task(void *arg)
 {
     /* 分为建立连接、检查镜像头、写备用槽、核对摘要、切换启动五步。

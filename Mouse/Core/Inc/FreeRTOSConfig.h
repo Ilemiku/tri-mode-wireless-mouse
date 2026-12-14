@@ -23,8 +23,8 @@
 #define configCHECK_FOR_STACK_OVERFLOW 2    // 在调度检查点检测栈越界迹象，不能保证抓住所有越界
 #define configUSE_MALLOC_FAILED_HOOK 1      // 内核分配失败时调用项目提供的故障钩子
 #define configUSE_TICK_HOOK 0               // 不在每次tick额外调用应用钩子
-#define configUSE_IDLE_HOOK 0               // 不增加应用空闲钩子；默认空闲不保证硬件睡眠
-#define configUSE_TICKLESS_IDLE 0           // 初版不暂停tick，不宣称已经实现低功耗
+#define configUSE_IDLE_HOOK 1               // 空闲钩子执行WFI浅睡，USB/SPI/UART时钟保持
+#define configUSE_TICKLESS_IDLE 0           // 保留1ms节拍和g_ms_tick；本版不是Stop/深睡
 #define configPRIO_BITS 4                   // F103实际实现4个NVIC优先级位
 #define configKERNEL_INTERRUPT_PRIORITY (15U << 4) // PendSV/SysTick设为最低中断紧急程度
 /* RVDS汇编端口也会展开此宏，使用纯数值而非C语言移位表达式。 */

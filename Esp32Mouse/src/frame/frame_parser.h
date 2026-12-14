@@ -5,9 +5,9 @@
 
 /* 链路帧协议： [AA] [55] [len] [data...] [SUM]
  *   - AA 55       帧头
- *   - len         数据字节数（0~FRAME_MAX_LEN）
+ *   - len         数据字节数（1~FRAME_MAX_LEN，长度为 0 时丢弃）
  *   - data        数据
- *   - SUM         data 累加和
+ *   - SUM         data 累加和的低 8 位
  */
 #define FRAME_HEAD0 0xAA
 #define FRAME_HEAD1 0x55

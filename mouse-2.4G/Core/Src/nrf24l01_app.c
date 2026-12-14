@@ -13,7 +13,9 @@ extern USBD_HandleTypeDef hUsbDeviceFS;
  *   [0..5] = USB 报告（透传给主机）
  *   [6]    = type(高4位) | seq(低4位)
  *   [7]    = 状态字节（DPI 档位等）
- * seq 去重：ACK 丢失时发端会重发同一包，seq 相同 = 重复，丢弃 */
+ * 例：01 02 00 FF FF 00 | 05 | 02
+ * 前 6 字节表示左键按住、X +2、Y -1、滚轮不动。05 表示数据帧、序号 5，02 是 DPI 档位 2。
+ * 比较的是相邻数据帧的序号。序号只有 4 位，连续丢包或发送端重启后也可能碰巧相同。 */
 #define TYPE_DATA  0x0
 static uint8_t s_last_seq = 0xFF;   /* 无效初值：上电第一包必收 */
 
@@ -67,15 +69,15 @@ void NRF24L01_App_Task(void)
 
     /* ── ① 收包：驱动只回答"有没有包"，有就交给链路层 ── */
     if (NRF24L01_Recv(buf) == 0) {
-        uint8_t type = buf[6] >> 4;
-        uint8_t seq  = buf[6] & 0x0F;
+        uint8_t type = buf[6] >> 4;     // 高 4 位区分帧类型，0 表示鼠标数据
+        uint8_t seq  = buf[6] & 0x0F;   // 低4位 = 序号，0~15 循环
 
         if (type == TYPE_DATA && seq != s_last_seq) {
-            /* 新包：更新去重基准，透传前 6 字节给 USB */
+            /* 只把按键、位移和滚轮交给电脑。序号与 DPI 档位留在接收器。 */
             s_last_seq = seq;
-            USBD_HID_SendReport(&hUsbDeviceFS, buf, 6);  /* 枚举前是安全空操作 */
+            USBD_HID_SendReport(&hUsbDeviceFS, buf, 6);  /* USB 未配置或端点忙时，库会跳过发送。 */
 
-            NRF24L01_Link_On_Packet(now);  /* 喂事件：状态机刷新计时 */
+            NRF24L01_Link_On_Packet(now);  /* 这里统计无线收到的新数据帧，无法判断 USB 有没有发出去。 */
 
             printf("[%lu] pkt=%lu seq=%u: ", (unsigned long)now,
                    (unsigned long)NRF24L01_Link_Get_Pkt_Cnt(), seq);
@@ -84,7 +86,7 @@ void NRF24L01_App_Task(void)
             }
             printf("\r\n");
         }
-        /* seq == s_last_seq = 重复包（ACK 丢失导致的重发），静默丢弃 */
+        /* 序号与上次相同就跳过，防止同一份位移被累加两次。 */
     }
 
     /* ── ② 让状态机查超时：每圈都查，与有没有包无关 ── */

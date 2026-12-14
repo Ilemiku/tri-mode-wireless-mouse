@@ -14,7 +14,6 @@
  * ============================================================ */
 
 void SI24R1_App_Init(void);
-void SI24R1_App_Send_Report(const u8 report[6]); /* 6字节鼠标报告 → 8字节包发出 */
 u8 SI24R1_App_Transmit(const u8 report[6], u8 dpi_level);
 void SI24R1_App_Task(void);
 

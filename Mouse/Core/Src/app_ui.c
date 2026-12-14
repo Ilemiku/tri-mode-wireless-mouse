@@ -6,7 +6,8 @@
 #include "lcd_st7796.h"
 #include "touch_gt9xx.h"
 #include "touch_xpt2046.h"
-#include "esp32_link.h"
+#include "mouse.h"
+#include "app_settings.h"
 #include "systick.h"
 #include "ui_fonts.h"
 #include "ui_texts.h"
@@ -21,8 +22,7 @@ static lv_color_t pixels[LCD_WIDTH * 8];
 static lv_disp_draw_buf_t draw_buffer;
 static lv_disp_drv_t display_driver;
 static TaskHandle_t ui_task;
-static lv_obj_t *dpi_label, *mode_label, *status_label, *buttons[4];
-static const u16 dpi_presets[] = {800, 1600, 3200, 6400};
+static lv_obj_t *dpi_label, *mode_label, *status_label, *buttons[MOUSE_DPI_COUNT];
 static u32 request_serial, pending_id, pending_start;
 static u16 shown_dpi;
 static u8 shown_mode = 255;
@@ -125,6 +125,7 @@ static void touch_read(lv_indev_drv_t *driver, lv_indev_data_t *data)
     data->state = point.pressed ? LV_INDEV_STATE_PR : LV_INDEV_STATE_REL;
 }
 
+/* 点选档位只代表发起请求。pending_id 保存这次编号，update_page 再核对读回结果。 */
 static void clicked(lv_event_t *event)
 {
     u16 dpi = (u16)(u32)lv_event_get_user_data(event);
@@ -289,7 +290,7 @@ static void create_page(void)
     label(card, UI_TXT_ACTUAL_DPI, 0, 0, &ui_font_16, 0x91A4BA);
     dpi_label = label(card, "-- DPI", 0, 28, &lv_font_montserrat_28, 0xE8F2FF);
     mode_label = label(card, UI_TXT_MODE_USB, 300, 38, &ui_font_20, 0x66DCC0);
-    for (i = 0; i < 4; i++)
+    for (i = 0; i < MOUSE_DPI_COUNT; i++)
     {
         char text[8];
         lv_obj_t *caption;
@@ -303,8 +304,8 @@ static void create_page(void)
         lv_obj_set_style_border_width(buttons[i], 2, 0);
         lv_obj_set_style_border_opa(buttons[i], LV_OPA_COVER, 0);
         lv_obj_set_style_text_font(buttons[i], &lv_font_montserrat_20, 0);
-        lv_obj_add_event_cb(buttons[i], clicked, LV_EVENT_CLICKED, (void *)(u32)dpi_presets[i]);
-        sprintf(text, "%u", (unsigned)dpi_presets[i]);
+        lv_obj_add_event_cb(buttons[i], clicked, LV_EVENT_CLICKED, (void *)(u32)Mouse_DPIValue(i));
+        sprintf(text, "%u", (unsigned)Mouse_DPIValue(i));
         caption = lv_label_create(buttons[i]);
         lv_label_set_text(caption, text);
         lv_obj_center(caption);
@@ -327,9 +328,9 @@ static void update_page(void)
         shown_dpi = state.dpi;
         sprintf(text, "%u DPI", (unsigned)state.dpi);
         lv_label_set_text(dpi_label, text);
-        for (i = 0; i < 4; i++)
+        for (i = 0; i < MOUSE_DPI_COUNT; i++)
             lv_obj_set_style_border_color(
-                buttons[i], lv_color_hex(dpi_presets[i] == state.dpi ? 0x66DCC0 : 0x34445C), 0);
+                buttons[i], lv_color_hex(Mouse_DPIValue(i) == state.dpi ? 0x66DCC0 : 0x34445C), 0);
     }
     if (shown_mode != state.mode)
     {

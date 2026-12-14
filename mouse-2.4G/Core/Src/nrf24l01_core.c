@@ -127,6 +127,7 @@ uint8_t NRF24L01_Recv(uint8_t *buf)
 
     if (sta & RX_OK)
     {
+        /* 先把队首的 8 字节读到 buf。下面的 FLUSH_RX 会清空剩余包，积压时可能丢位移。 */
         NRF24L01_Read_Buf(RD_RX_PLOAD, buf, RX_PLOAD_WIDTH);
         NRF24L01_Write_Reg(FLUSH_RX, 0xFF);
         return 0;

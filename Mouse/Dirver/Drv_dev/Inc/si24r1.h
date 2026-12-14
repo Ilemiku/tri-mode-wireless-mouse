@@ -87,8 +87,8 @@
 #define BITBAND_PERIPH(addr, bitnum)                                                               \
     (*(volatile uint32_t *)(0x42000000UL + (((uint32_t)(addr) - 0x40000000UL) * 32) +              \
                             ((bitnum) * 4)))
-#define PGout(n) BITBAND_PERIPH(&(GPIOG->ODR), (n))
-#define PGin(n) BITBAND_PERIPH(&(GPIOG->IDR), (n))
+#define PGout(n)  BITBAND_PERIPH(&(GPIOG->ODR), (n))
+#define PGin(n)   BITBAND_PERIPH(&(GPIOG->IDR), (n))
 #define SI24R1_CE PGout(8) /* PG8 驱动 CE */
 #define SI24R1_IRQ PGin(6) /* PG6 读 IRQ */
 

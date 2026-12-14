@@ -390,6 +390,16 @@
               <FilePath>..\Core\Src\main.c</FilePath>
             </File>
             <File>
+              <FileName>mouse.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Core\Src\mouse.c</FilePath>
+            </File>
+            <File>
+              <FileName>board.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Core\Src\board.c</FilePath>
+            </File>
+            <File>
               <FileName>systick.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\Core\Src\systick.c</FilePath>
@@ -413,6 +423,11 @@
               <FileName>spi.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\Dirver\Drv_per\Src\spi.c</FilePath>
+            </File>
+            <File>
+              <FileName>lcd_bus.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Dirver\Drv_per\Src\lcd_bus.c</FilePath>
             </File>
           </Files>
         </Group>
@@ -438,11 +453,6 @@
               <FileName>srom.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\Dirver\Drv_dev\Src\srom.c</FilePath>
-            </File>
-            <File>
-              <FileName>mouse.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\Dirver\Drv_dev\Src\mouse.c</FilePath>
             </File>
             <File>
               <FileName>esp32_link.c</FileName>
@@ -520,6 +530,16 @@
               <FilePath>..\Core\Src\app_rtos.c</FilePath>
             </File>
             <File>
+              <FileName>app_settings.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Core\Src\app_settings.c</FilePath>
+            </File>
+            <File>
+              <FileName>transport.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Core\Src\transport.c</FilePath>
+            </File>
+            <File>
               <FileName>si24r1_rtos.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\Dirver\Drv_dev\Src\si24r1\si24r1_rtos.c</FilePath>
@@ -573,11 +593,6 @@
               <FileName>app_ui.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\Core\Src\app_ui.c</FilePath>
-            </File>
-            <File>
-              <FileName>lcd_bus.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\Dirver\Drv_per\Src\lcd_bus.c</FilePath>
             </File>
             <File>
               <FileName>lcd_st7796.c</FileName>

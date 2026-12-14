@@ -30,7 +30,8 @@ uint8_t NRF24L01_Read_Reg(uint8_t reg)
     return reg_val;
 }
 
-/* 读一块数据（如 5 字节地址 / 32 字节负载） */
+/* 本工程读地址时取 5 字节，读鼠标无线包时取 8 字节。 */
+/* 一次 SPI 事务读多个字节。上层传入读取命令和长度，这里只负责把数据放进 buf。 */
 uint8_t NRF24L01_Read_Buf(uint8_t reg, uint8_t *buf, uint8_t len)
 {
     uint8_t status;

@@ -77,13 +77,8 @@ void UART1_Init(void)
 {
     RCC_APB2ENR_USART1EN(); // 使能 USART1 时钟
     RCC_APB2ENR_GPIOAEN();
-    /*
-    GPIOA->CRH &= ~(0xF << (1 * 4)); // 清除 PA9 的配置
-    GPIOA->CRH |= GPIO_MODE_OUT_AF_PP_50M << (1 * 4); // 设置 PA9 为复用推挽输出，50MHz
-
-    GPIOA->CRH &= ~(0xF << (2 * 4)); // 清除 PA10 的配置
-    GPIOA->CRH |= GPIO_MODE_IN_FLOATING << (2 * 4); // 设置 PA10 为浮空输入
-    */
+    /* PA9(TX) / PA10(RX) 的模式由 gpio.c 的引脚总表配置，本文件不再重复设置。
+     * 换板子改引脚时只改那张表。 */
     USART1->BRR = 0x271; // PCLK2=72MHz，BRR=625，对应115200波特率
     Reg_Set(USART1->CR1, USART_CR1_UE | USART_CR1_TE | USART_CR1_RE);
 }
@@ -120,13 +115,7 @@ void UART3_Init(void)
 {
     RCC_APB1ENR_USART3EN(); // 使能 USART3 时钟
     RCC_APB2ENR_GPIOBEN();
-    /*
-    GPIOB->CRH &= ~(0xF << (2 * 4)); // 清除 PB10 的配置
-    GPIOB->CRH |= GPIO_MODE_OUT_AF_PP_50M << (2 * 4); // 配置 PB10 为复用推挽
-
-    GPIOB->CRH &= ~(0xF << (3 * 4));       // (11-8)=3
-    GPIOB->CRH |= GPIO_MODE_IN_FLOATING << (3 * 4);
-    */
+    /* PB10(TX) / PB11(RX) 的模式由 gpio.c 的引脚总表配置，本文件不再重复设置。 */
     USART3->BRR = 312; // 36MHz/115200 ≈ 312
     Reg_Set(USART3->CR1, USART_CR1_UE | USART_CR1_TE | USART_CR1_RE);
 }

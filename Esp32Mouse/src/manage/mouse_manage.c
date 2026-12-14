@@ -120,6 +120,8 @@ static void publish_command_result(const MouseCommand *command, const char *stat
     }
     cJSON_Delete(j);
 }
+/* C2 回执中，p[2..5] 是请求序号，p[6..7] 是实际 DPI，p[8] 是执行结果。
+ * p[9] 保留传感器原始读数。例如 0x0F 对应 (15 + 1) × 100 = 1600 DPI。 */
 void MouseManage_Result(const uint8_t *p, size_t len)
 {
     if (len != 12 || p[0] != 0xC2 || p[11] != 1)
@@ -413,6 +415,8 @@ static void poll_network_console(void)
 
 /* UART管理帧共16字节：AA55 + 长度12 + C1载荷 + 累加校验。
  * sequence关联ZE回执，command->id关联网页请求，两者不能混为同一个ID。 */
+/* 网页设置 DPI 的方向与鼠标报告相反：ESP32 发 C1 请求给主控，再等主控返回 C2。
+ * f 包含 3 字节串口头，因此这里的 f[3] 对应主控解析后的 payload[0]。 */
 static void send_ze_command(uint32_t sequence, const MouseCommand *command)
 {
     uint8_t f[16] = {0xAA, 0x55, 12, 0xC1};

@@ -457,6 +457,7 @@ bool BLEHID_IsConnected(void)
     return (s_hid_dev != NULL) && esp_hidd_dev_connected(s_hid_dev);
 }
 
+/* 供升级自检判断 HID 服务是否已启动。即使此时没有电脑连接，服务也可以就绪。 */
 bool BLEHID_IsReady(void)
 {
     return s_hid_ready;
@@ -470,6 +471,7 @@ esp_err_t BLEHID_SendReport(const uint8_t report[6])
         return ESP_ERR_INVALID_STATE;
     }
 
+    /* 这里只交给 HID 库 6 字节报告。串口帧头、长度和校验和已由解析器去掉。 */
     return esp_hidd_dev_input_set(s_hid_dev, 0, 0, (uint8_t *)report, 6);
 }
 
